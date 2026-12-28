@@ -2,6 +2,10 @@ package dev.tank001a.goldgem;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.component.DataComponents;
@@ -48,8 +52,67 @@ public final class GoldGem implements ModInitializer {
                             })
                         )
                     )
+                    .then(Commands.literal("teleport")
+                        .then(Commands.argument("target", StringArgumentType.word())
+                            .executes(context -> {
+                                ServerPlayer player = context.getSource().getPlayerOrException();
+                                MinecraftServer server = context.getSource().getServer();
+                                String name = StringArgumentType.getString(context, "target");
+                                ServerPlayer target = server.getPlayerList().getPlayerByName(name);
+                                if (target == null) {
+                                    context.getSource().sendFailure(Component.literal("That player is not online."));
+                                    return 0;
+                                }
+                                return MarkService.teleportToMarked(player, target) ? 1 : 0;
+                            })
+                        )
+                    )
             )
         );
+
+        ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, boundChatType) -> {
+            String text = message.decoratedContent().getString().trim();
+            if (!text.endsWith("*") || !isGoldGem(sender.getOffhandItem())) {
+                return true;
+            }
+
+            String targetName = text.substring(0, text.length() - 1).trim();
+            if (targetName.isEmpty()) {
+                return true;
+            }
+
+            MinecraftServer server = sender.getServer();
+            if (server == null) {
+                return true;
+            }
+
+            ServerPlayer target = server.getPlayerList().getPlayerByName(targetName);
+            if (target == null) {
+                sender.sendSystemMessage(Component.literal("No online player named " + targetName + ".")
+                    .withStyle(ChatFormatting.RED));
+                return false;
+            }
+
+            MarkService.mark(sender, target, server);
+            return false;
+        });
+
+        UseItemCallback.EVENT.register((player, level, hand) -> {
+            if (!(player instanceof ServerPlayer serverPlayer) || level.isClientSide()) {
+                return InteractionResult.PASS;
+            }
+
+            ItemStack held = serverPlayer.getItemInHand(hand);
+            if (MarkService.isGoldCompass(held) && isGoldGem(serverPlayer.getOffhandItem())) {
+                MinecraftServer server = serverPlayer.getServer();
+                if (server != null) {
+                    MarkService.showCompassMenu(serverPlayer, server);
+                }
+                return InteractionResult.SUCCESS;
+            }
+
+            return InteractionResult.PASS;
+        });
 
         ServerTickEvents.END_SERVER_TICK.register(GoldGem::onServerTick);
         LOGGER.info("GOLD GEM initialised for Minecraft 26.3.");
