@@ -118,6 +118,7 @@ public final class AbilityEngine {
             if (!active) {
                 beams.remove(player.getUUID());
                 blitzes.remove(player.getUUID());
+                restoreProjectiles(player);
                 removeBonusHearts(player);
                 continue;
             }
@@ -240,7 +241,7 @@ public final class AbilityEngine {
     private static void tickBlitz(ServerPlayer holder) {
         Blitz blitz = blitzes.get(holder.getUUID());
         if (blitz == null) return;
-        ServerPlayer target = holder.server.getPlayerList().getPlayer(blitz.target);
+        ServerPlayer target = holder.getServer().getPlayerList().getPlayer(blitz.target);
         if (target == null || !target.isAlive() || target.level() != holder.level()) {
             blitzes.remove(holder.getUUID());
             return;
@@ -324,66 +325,42 @@ public final class AbilityEngine {
         List<Projectile> projectiles = level.getEntitiesOfClass(Projectile.class,
                 holder.getBoundingBox().inflate(12), p -> p.getOwner() != holder);
         long now = level.getGameTime();
-        if (projectiles.size() > 20) {
-            for (Projectile p : projectiles) {
-                if (p.getPersistentData().getLong("goldgem:frozen_since") == 0L) {
-                    p.getPersistentData().putLong("goldgem:frozen_since", now);
-                }
-                p.setDeltaMovement(Vec3.ZERO);
-                p.setNoGravity(true);
-                if (now - p.getPersistentData().getLong("goldgem:frozen_since") >= 40L) {
-                    BlockPos pos = p.blockPosition();
+        boolean overload = projectiles.size() > 20;
+        for (Projectile projectile : projectiles) {
+            FrozenProjectile state = frozen.get(projectile.getUUID());
+            if (state == null) {
+                state = new FrozenProjectile(holder.getUUID(), now, projectile.getDeltaMovement(),
+                        projectile.isNoGravity());
+                frozen.put(projectile.getUUID(), state);
+            }
+            projectile.setDeltaMovement(Vec3.ZERO);
+            projectile.setNoGravity(true);
+            if (overload && now - state.since >= 40L) {
+                BlockPos pos = projectile.blockPosition();
+                if (level.getBlockState(pos).isAir()) {
                     level.setBlock(pos, Blocks.GOLD_BLOCK.defaultBlockState(), 3);
-                    level.sendParticles(ParticleTypes.WAX_ON,
-                            pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                            12, 0.35, 0.35, 0.35, 0.02);
-                    p.discard();
+                } else {
+                    level.sendParticles(ParticleTypes.WAX_ON, projectile.getX(), projectile.getY(),
+                            projectile.getZ(), 12, 0.35, 0.35, 0.35, 0.02);
                 }
-            }
-        } else {
-            for (Projectile p : projectiles) {
-                p.setDeltaMovement(Vec3.ZERO);
-                p.setNoGravity(true);
+                projectile.discard();
+                frozen.remove(projectile.getUUID());
             }
         }
     }
 
-    private static void applyJacobsLadder(ServerPlayer holder) {
-        long now = holder.serverLevel().getGameTime();
-        if (now - ladderLastUse.getOrDefault(holder.getUUID(), -10_000L) < 20L) return;
-        ladderLastUse.put(holder.getUUID(), now);
-        ServerLevel level = holder.serverLevel();
-        Vec3 look = holder.getLookAngle();
-        ServerPlayer target = level.getEntitiesOfClass(ServerPlayer.class,
-                holder.getBoundingBox().inflate(50), p -> p != holder && p.isAlive()
-                        && p.position().subtract(holder.getEyePosition()).normalize().dot(look) > 0.97)
-                .stream().min(Comparator.comparingDouble(p -> p.distanceTo(holder))).orElse(null);
-        if (target == null) return;
-        for (ServerPlayer victim : level.getEntitiesOfClass(ServerPlayer.class,
-                holder.getBoundingBox().inflate(50), p -> p != holder)) {
-            victim.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 120, 0));
-            drainArmour(victim);
-            level.sendParticles(ParticleTypes.END_ROD, victim.getX(), victim.getY() + 1,
-                    victim.getZ(), 24, 0.5, 1.0, 0.5, 0.02);
-        }
-        level.sendParticles(ParticleTypes.FLASH, target.getX(), target.getY() + 1,
-                target.getZ(), 1, 0, 0, 0, 0);
-    }
-
-    private static void tickJacobInput(ServerPlayer holder) {
-        // The item-use trigger handles the actual activation; this hook is reserved for
-        // validating the offhand state every tick and keeping the effect server-authoritative.
-    }
-
-    private static void drainArmour(ServerPlayer player) {
-        for (ItemStack armour : player.getArmorSlots()) {
-            if (armour.isEmpty() || !armour.isDamageableItem()) continue;
-            int amount = Math.max(1, armour.getMaxDamage() / 2);
-            armour.hurtAndBreak(amount, player, net.minecraft.world.entity.EquipmentSlot.HEAD);
+    private static void restoreProjectiles(ServerPlayer holder) {
+        Iterator<Map.Entry<UUID, FrozenProjectile>> iterator = frozen.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<UUID, FrozenProjectile> entry = iterator.next();
+            FrozenProjectile state = entry.getValue();
+            if (!state.owner.equals(holder.getUUID())) continue;
+            Entity entity = holder.serverLevel().getEntity(entry.getKey());
+            if (entity instanceof Projectile projectile && projectile.isAlive()) {
+                projectile.setDeltaMovement(state.velocity);
+                projectile.setNoGravity(state.noGravity);
+            }
+            iterator.remove();
         }
     }
 
-    private record Beam(Vec3 origin, Vec3 direction, int ticksLeft) {}
-    private record Blitz(UUID target, int step) {}
-    private record FrozenProjectile(UUID owner, long since) {}
-}
