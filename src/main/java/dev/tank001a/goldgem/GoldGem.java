@@ -14,6 +14,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -34,7 +36,8 @@ public final class GoldGem implements ModInitializer {
             dispatcher.register(
                 Commands.literal("goldgem")
                     .then(Commands.literal("give")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> source.permissions().hasPermission(
+                            new Permission.HasCommandLevel(PermissionLevel.byId(2))))
                         .executes(context -> {
                             ServerPlayer player = context.getSource().getPlayerOrException();
                             giveGem(player);
