@@ -188,10 +188,11 @@ public final class AbilityEngine {
                 p -> p != holder && p.isAlive());
         if (caught.isEmpty()) return;
 
-        List<Holder<net.minecraft.world.effect.MobEffect>> pool = List.of(
+        // Collections.shuffle mutates its input, so use a mutable copy rather than List.of().
+        List<Holder<net.minecraft.world.effect.MobEffect>> pool = new ArrayList<>(List.of(
                 MobEffects.SLOWNESS, MobEffects.WEAKNESS, MobEffects.BLINDNESS,
                 MobEffects.MINING_FATIGUE, MobEffects.NAUSEA, MobEffects.POISON,
-                MobEffects.WITHER, MobEffects.LEVITATION);
+                MobEffects.WITHER, MobEffects.LEVITATION));
         int count = Math.max(1, 8 - caught.size() / 2);
         for (ServerPlayer victim : caught) {
             Collections.shuffle(pool, RANDOM);
