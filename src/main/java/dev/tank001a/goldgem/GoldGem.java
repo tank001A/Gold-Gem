@@ -120,9 +120,9 @@ public final class GoldGem implements ModInitializer {
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
             if (entity instanceof ServerPlayer dead) {
                 AbilityEngine.onHolderDeath(dead);
-            }
-            if (damageSource.getEntity() instanceof ServerPlayer killer) {
-                AbilityEngine.onPlayerKill(killer);
+                if (damageSource.getEntity() instanceof ServerPlayer killer && killer != dead) {
+                    AbilityEngine.onPlayerKill(killer);
+                }
             }
         });
 
