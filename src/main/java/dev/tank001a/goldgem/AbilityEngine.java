@@ -5,6 +5,9 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Prediction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -56,7 +59,7 @@ public final class AbilityEngine {
 
             if (attacker.getMainHandItem().is(Items.GOLDEN_APPLE)
                     && target instanceof ServerPlayer victim) {
-                long now = attacker.serverLevel().getGameTime();
+                long now = serverLevel(attacker).getGameTime();
                 if (now >= blitzCooldown.getOrDefault(attacker.getUUID(), 0L)) {
                     startBlitz(attacker, victim);
                     blitzCooldown.put(attacker.getUUID(), now + 5L * 60L * 20L);
@@ -91,7 +94,7 @@ public final class AbilityEngine {
             }
 
             ItemStack held = serverPlayer.getItemInHand(hand);
-            long now = serverPlayer.serverLevel().getGameTime();
+            long now = serverLevel(serverPlayer).getGameTime();
 
             if (held.isEmpty()) {
                 long ready = raylerCooldown.getOrDefault(serverPlayer.getUUID(), 0L);
@@ -158,10 +161,10 @@ public final class AbilityEngine {
         // Vanilla health is restored to its base value when the relic is unequipped.
         var attribute = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
         if (attribute == null) return;
-        attribute.removeModifier(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("goldgem", "bonus_hearts"));
+        attribute.removeModifier(Identifier.fromNamespaceAndPath("goldgem", "bonus_hearts"));
         if (hearts > 0) {
             attribute.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("goldgem", "bonus_hearts"),
+                    Identifier.fromNamespaceAndPath("goldgem", "bonus_hearts"),
                     hearts * 2.0,
                     net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
         }
@@ -174,13 +177,13 @@ public final class AbilityEngine {
     }
 
     private static void tickMisfortune(ServerPlayer holder) {
-        long now = holder.serverLevel().getGameTime();
+        long now = serverLevel(holder).getGameTime();
         long next = misfortuneNext.computeIfAbsent(holder.getUUID(),
                 id -> now + 20L * (20 + RANDOM.nextInt(100)));
         if (now < next) return;
         misfortuneNext.put(holder.getUUID(), now + 20L * (25 + RANDOM.nextInt(155)));
 
-        List<ServerPlayer> caught = holder.serverLevel().getEntitiesOfClass(ServerPlayer.class,
+        List<ServerPlayer> caught = serverLevel(holder).getEntitiesOfClass(ServerPlayer.class,
                 new AABB(holder.blockPosition()).inflate(20),
                 p -> p != holder && p.isAlive());
         if (caught.isEmpty()) return;
@@ -198,7 +201,7 @@ public final class AbilityEngine {
             }
             float damage = 1.0F + RANDOM.nextFloat() * 19.0F;
             victim.hurt(holder.damageSources().magic(), damage);
-            holder.serverLevel().sendParticles(ParticleTypes.END_ROD,
+            serverLevel(holder).sendParticles(ParticleTypes.END_ROD,
                     victim.getX(), victim.getY() + 1, victim.getZ(),
                     14, 0.5, 0.8, 0.5, 0.01);
         }
@@ -214,7 +217,7 @@ public final class AbilityEngine {
         int slot = eligible.get(RANDOM.nextInt(eligible.size()));
         ItemStack stolen = victim.getInventory().removeItem(slot, victim.getInventory().getItem(slot).getCount());
         if (!stolen.isEmpty() && !holder.getInventory().add(stolen)) {
-            holder.drop(stolen, true);
+            holder.drop(stolen, true, Prediction.SERVER_ONLY);
         }
         victim.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "A golden force has taken an item from your inventory."));
@@ -241,7 +244,7 @@ public final class AbilityEngine {
     private static void tickBlitz(ServerPlayer holder) {
         Blitz blitz = blitzes.get(holder.getUUID());
         if (blitz == null) return;
-        ServerPlayer target = holder.getServer().getPlayerList().getPlayer(blitz.target);
+        ServerPlayer target = serverLevel(holder).getServer().getPlayerList().getPlayer(blitz.target);
         if (target == null || !target.isAlive() || target.level() != holder.level()) {
             blitzes.remove(holder.getUUID());
             return;
@@ -252,10 +255,10 @@ public final class AbilityEngine {
         holder.teleportTo(target.getX() + side.x * offset, target.getY(),
                 target.getZ() + side.z * offset);
         target.hurt(holder.damageSources().playerAttack(holder), 6.0F);
-        holder.serverLevel().sendParticles(ParticleTypes.WAX_ON,
+        serverLevel(holder).sendParticles(ParticleTypes.WAX_ON,
                 target.getX(), target.getY() + 1, target.getZ(), 8, 0.4, 0.7, 0.4, 0.01);
         if (step >= 2) {
-            explodeAround(target.serverLevel(), target.blockPosition(), 5);
+            explodeAround(serverLevel(target), target.blockPosition(), 5);
             blitzes.remove(holder.getUUID());
         } else {
             blitzes.put(holder.getUUID(), new Blitz(blitz.target, step + 1));
@@ -272,7 +275,7 @@ public final class AbilityEngine {
                     || state.is(Blocks.NETHER_PORTAL)) continue;
             level.destroyBlock(pos, false);
         }
-        level.sendParticles(ParticleTypes.FLASH, center.getX() + 0.5, center.getY() + 1,
+        level.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF), center.getX() + 0.5, center.getY() + 1,
                 center.getZ() + 0.5, 1, 0, 0, 0, 0);
     }
 
@@ -283,7 +286,7 @@ public final class AbilityEngine {
             beams.remove(holder.getUUID());
             return;
         }
-        ServerLevel level = holder.serverLevel();
+        ServerLevel level = serverLevel(holder);
         Vec3 lateral = new Vec3(-beam.direction.z, 0, beam.direction.x).normalize();
         int budget = 500;
         for (int distance = 1; distance <= 110 && budget > 0; distance += 2) {
@@ -321,7 +324,7 @@ public final class AbilityEngine {
     }
 
     private static void tickProphecy(ServerPlayer holder) {
-        ServerLevel level = holder.serverLevel();
+        ServerLevel level = serverLevel(holder);
         List<Projectile> projectiles = level.getEntitiesOfClass(Projectile.class,
                 holder.getBoundingBox().inflate(12), p -> p.getOwner() != holder);
         long now = level.getGameTime();
@@ -355,7 +358,7 @@ public final class AbilityEngine {
             Map.Entry<UUID, FrozenProjectile> entry = iterator.next();
             FrozenProjectile state = entry.getValue();
             if (!state.owner.equals(holder.getUUID())) continue;
-            Entity entity = holder.serverLevel().getEntity(entry.getKey());
+            Entity entity = serverLevel(holder).getEntity(entry.getKey());
             if (entity instanceof Projectile projectile && projectile.isAlive()) {
                 projectile.setDeltaMovement(state.velocity);
                 projectile.setNoGravity(state.noGravity);
@@ -365,10 +368,10 @@ public final class AbilityEngine {
     }
 
     private static void applyJacobsLadder(ServerPlayer holder) {
-        long now = holder.serverLevel().getGameTime();
+        long now = serverLevel(holder).getGameTime();
         if (now - ladderLastUse.getOrDefault(holder.getUUID(), Long.MIN_VALUE / 2) < 20L) return;
         ladderLastUse.put(holder.getUUID(), now);
-        ServerLevel level = holder.serverLevel();
+        ServerLevel level = serverLevel(holder);
         Vec3 look = holder.getLookAngle().normalize();
         ServerPlayer target = level.getEntitiesOfClass(ServerPlayer.class,
                 holder.getBoundingBox().inflate(50),
@@ -384,7 +387,7 @@ public final class AbilityEngine {
             level.sendParticles(ParticleTypes.END_ROD, victim.getX(), victim.getY() + 1.0,
                     victim.getZ(), 24, 0.5, 1.0, 0.5, 0.02);
         }
-        level.sendParticles(ParticleTypes.FLASH, target.getX(), target.getY() + 1.0,
+        level.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF), target.getX(), target.getY() + 1.0,
                 target.getZ(), 1, 0, 0, 0, 0);
     }
 
@@ -397,6 +400,10 @@ public final class AbilityEngine {
             int amount = Math.max(1, armour.getMaxDamage() / 2);
             armour.hurtAndBreak(amount, player, slot);
         }
+    }
+
+    private static ServerLevel serverLevel(ServerPlayer player) {
+        return (ServerLevel) player.level();
     }
 
     private static final class Beam {
