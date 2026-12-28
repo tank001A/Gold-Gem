@@ -2,6 +2,9 @@ package dev.tank001a.goldgem;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.player.Inventory;
@@ -100,6 +103,19 @@ public final class GemRuntime {
 
             addOrDrop(player, inventory, new ItemStack(Items.GOLDEN_APPLE, golden));
             addOrDrop(player, inventory, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE, enchanted));
+            if (player.level() instanceof ServerLevel level) {
+                for (int i = 0; i < 36; i++) {
+                    double angle = Math.PI * 2.0 * i / 36.0;
+                    double x = player.getX() + Math.cos(angle) * 0.9;
+                    double z = player.getZ() + Math.sin(angle) * 0.9;
+                    level.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT,
+                        i % 3 == 0 ? 0xFFFFFF : 0xFFD700), x, player.getY() + 1.0, z,
+                        1, 0, 0, 0, 0);
+                }
+                level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0,
+                    player.getZ(), 18, 0.45, 0.8, 0.45, 0.025);
+                player.playSound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 1.25F);
+            }
         }
     }
 
