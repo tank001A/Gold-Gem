@@ -3,13 +3,13 @@
   "id": "goldgem",
   "version": "${version}",
   "name": "GOLD GEM",
-  "description": "A server-side supernatural gold relic for Minecraft 26.3.",
+  "description": "A gameplay mod for Minecraft 26.3, usable in single-player and dedicated servers.",
   "authors": ["tank001A"],
   "contact": {
     "sources": "https://github.com/tank001A/Gold-Gem"
   },
   "license": "MIT",
-  "environment": "server",
+  "environment": "*",
   "entrypoints": {
     "main": ["dev.tank001a.goldgem.GoldGem"]
   },
