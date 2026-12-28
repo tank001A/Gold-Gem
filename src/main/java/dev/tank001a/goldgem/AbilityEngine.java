@@ -408,14 +408,21 @@ public final class AbilityEngine {
 
     private static void restoreProjectiles(ServerPlayer holder) {
         Iterator<Map.Entry<UUID, FrozenProjectile>> iterator = frozen.entrySet().iterator();
+        MinecraftServer server = holder.getServer();
         while (iterator.hasNext()) {
             Map.Entry<UUID, FrozenProjectile> entry = iterator.next();
             FrozenProjectile state = entry.getValue();
             if (!state.owner.equals(holder.getUUID())) continue;
-            Entity entity = serverLevel(holder).getEntity(entry.getKey());
-            if (entity instanceof Projectile projectile && projectile.isAlive()) {
-                projectile.setDeltaMovement(state.velocity);
-                projectile.setNoGravity(state.noGravity);
+
+            // A holder can change dimensions while Prophecy is active. Search every
+            // loaded dimension so a projectile frozen before the transition is restored.
+            for (ServerLevel level : server.getAllLevels()) {
+                Entity entity = level.getEntity(entry.getKey());
+                if (entity instanceof Projectile projectile && projectile.isAlive()) {
+                    projectile.setDeltaMovement(state.velocity);
+                    projectile.setNoGravity(state.noGravity);
+                    break;
+                }
             }
             iterator.remove();
         }
