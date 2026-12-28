@@ -336,24 +336,31 @@ public final class AbilityEngine {
             lateral = lateral.normalize();
         }
         Vec3 vertical = beam.direction.cross(lateral).normalize();
-        int budget = 500;
-        // Sample the full 40-block radius in both perpendicular directions.
-        // Destruction is capped per tick to avoid a single server-tick stall.
-        for (int distance = 1; distance <= 110 && budget > 0; distance += 2) {
-            Vec3 point = beam.origin.add(beam.direction.scale(distance));
-            for (int width = -40; width <= 40 && budget > 0; width += 4) {
-                for (int height = -40; height <= 40 && budget > 0; height += 4) {
-                    Vec3 sample = point.add(lateral.scale(width)).add(vertical.scale(height));
-                    BlockPos pos = BlockPos.containing(sample.x, sample.y, sample.z);
-                    var state = level.getBlockState(pos);
-                    if (!state.isAir() && !state.is(Blocks.BEDROCK) && !state.is(Blocks.BARRIER)
-                            && !state.is(Blocks.END_PORTAL) && !state.is(Blocks.END_GATEWAY)
-                            && !state.is(Blocks.NETHER_PORTAL)) {
-                        level.destroyBlock(pos, false);
-                        budget--;
-                    }
-                }
+        // Process a cursor through the full sampled beam volume. This caps block
+        // lookups as well as block destruction, and guarantees later sections are reached.
+        final int widthSamples = 21;
+        final int heightSamples = 21;
+        final int distanceSamples = 55;
+        final int totalSamples = widthSamples * heightSamples * distanceSamples;
+        int processed = 0;
+        while (processed < 500 && beam.blockCursor < totalSamples) {
+            int sampleIndex = beam.blockCursor++;
+            int heightIndex = sampleIndex % heightSamples;
+            int widthIndex = (sampleIndex / heightSamples) % widthSamples;
+            int distanceIndex = sampleIndex / (heightSamples * widthSamples);
+            double distance = 1 + distanceIndex * 2;
+            double width = -40 + widthIndex * 4;
+            double height = -40 + heightIndex * 4;
+            Vec3 sample = beam.origin.add(beam.direction.scale(distance))
+                    .add(lateral.scale(width)).add(vertical.scale(height));
+            BlockPos pos = BlockPos.containing(sample.x, sample.y, sample.z);
+            var state = level.getBlockState(pos);
+            if (!state.isAir() && !state.is(Blocks.BEDROCK) && !state.is(Blocks.BARRIER)
+                    && !state.is(Blocks.END_PORTAL) && !state.is(Blocks.END_GATEWAY)
+                    && !state.is(Blocks.NETHER_PORTAL)) {
+                level.destroyBlock(pos, false);
             }
+            processed++;
         }
         AABB area = new AABB(beam.origin, beam.origin)
                 .expandTowards(beam.direction.scale(110)).inflate(40);
@@ -542,10 +549,12 @@ public final class AbilityEngine {
         final Vec3 origin;
         final Vec3 direction;
         int ticksLeft;
+        int blockCursor;
         Beam(Vec3 origin, Vec3 direction, int ticksLeft) {
             this.origin = origin;
             this.direction = direction;
             this.ticksLeft = ticksLeft;
+            this.blockCursor = 0;
         }
     }
 
