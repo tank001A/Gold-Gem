@@ -18,6 +18,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.ChatFormatting;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -114,12 +115,24 @@ public final class GoldGem implements ModInitializer {
             return InteractionResult.PASS;
         });
 
+        AbilityEngine.register();
+
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
+            if (entity instanceof ServerPlayer dead) {
+                AbilityEngine.onHolderDeath(dead);
+            }
+            if (damageSource.getEntity() instanceof ServerPlayer killer) {
+                AbilityEngine.onPlayerKill(killer);
+            }
+        });
+
         ServerTickEvents.END_SERVER_TICK.register(GoldGem::onServerTick);
         LOGGER.info("GOLD GEM initialised for Minecraft 26.3.");
     }
 
     private static void onServerTick(MinecraftServer server) {
         GemRuntime.tick(server);
+        AbilityEngine.tick(server);
     }
 
     public static void giveGem(ServerPlayer player) {
