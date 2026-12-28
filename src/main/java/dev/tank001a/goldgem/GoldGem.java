@@ -33,6 +33,7 @@ public final class GoldGem implements ModInitializer {
             dispatcher.register(
                 Commands.literal("goldgem")
                     .then(Commands.literal("give")
+                        .requires(source -> source.hasPermission(2))
                         .executes(context -> {
                             ServerPlayer player = context.getSource().getPlayerOrException();
                             giveGem(player);
