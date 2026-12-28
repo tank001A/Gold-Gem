@@ -77,9 +77,11 @@ public final class AbilityEngine {
                 DamageSource source = attacker.damageSources().playerAttack(attacker);
                 living.hurt(source, Math.max(1.0F, damage * 2.0F));
                 if (living.level() instanceof ServerLevel serverLevel) {
-                    serverLevel.sendParticles(ParticleTypes.FIREWORK,
-                            living.getX(), living.getY() + living.getBbHeight() * 0.65,
-                            living.getZ(), 1, 0.15, 0.15, 0.15, 0.0);
+                    // CERTAIN STATE: a precise, star-shaped golden rupture.
+                    Vec3 impact = living.position().add(0, living.getBbHeight() * 0.62, 0);
+                    starburst(serverLevel, impact, 0xFFD700, 1.0);
+                    ring(serverLevel, impact, 1.35, 32, ParticleTypes.WAX_ON);
+                    serverLevel.sendParticles(ParticleTypes.FLASH, impact.x, impact.y, impact.z, 1, 0, 0, 0, 0);
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -202,9 +204,13 @@ public final class AbilityEngine {
             }
             float damage = 1.0F + RANDOM.nextFloat() * 19.0F;
             victim.hurt(holder.damageSources().magic(), damage);
-            serverLevel(holder).sendParticles(ParticleTypes.END_ROD,
-                    victim.getX(), victim.getY() + 1, victim.getZ(),
-                    14, 0.5, 0.8, 0.5, 0.01);
+            ServerLevel level = serverLevel(holder);
+            Vec3 centre = victim.position().add(0, 0.9, 0);
+            // MISFORTUNE: a collapsing white-gold halo, then a vertical implosion.
+            ring(level, centre, 3.2, 56, ParticleTypes.WAX_ON);
+            ring(level, centre, 1.7, 36, ParticleTypes.END_ROD);
+            column(level, victim.getX(), victim.getY(), victim.getZ(), 5.5, 18);
+            starburst(level, centre, 0xFFFFFF, 0.8);
         }
     }
 
@@ -256,8 +262,13 @@ public final class AbilityEngine {
         holder.teleportTo(target.getX() + side.x * offset, target.getY(),
                 target.getZ() + side.z * offset);
         target.hurt(holder.damageSources().playerAttack(holder), 6.0F);
-        serverLevel(holder).sendParticles(ParticleTypes.WAX_ON,
-                target.getX(), target.getY() + 1, target.getZ(), 8, 0.4, 0.7, 0.4, 0.01);
+        ServerLevel level = serverLevel(holder);
+        Vec3 impact = target.position().add(0, 1.0, 0);
+        // Each zig-zag strike leaves a sharp, fading gold-white afterimage.
+        ring(level, impact, 1.0 + step * 0.35, 28, ParticleTypes.WAX_ON);
+        starburst(level, impact, 0xFFD700, 0.65);
+        level.sendParticles(ParticleTypes.END_ROD, impact.x, impact.y, impact.z,
+                26, 0.65, 0.9, 0.65, 0.035);
         if (step >= 2) {
             explodeAround(serverLevel(target), target.blockPosition(), 5);
             blitzes.remove(holder.getUUID());
@@ -276,8 +287,14 @@ public final class AbilityEngine {
                     || state.is(Blocks.NETHER_PORTAL)) continue;
             level.destroyBlock(pos, false);
         }
-        level.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF), center.getX() + 0.5, center.getY() + 1,
-                center.getZ() + 0.5, 1, 0, 0, 0, 0);
+        Vec3 epicentre = Vec3.atCenterOf(center).add(0, 0.5, 0);
+        // Final Blitz impact: concentric shock-rings and a towering white-gold crown.
+        ring(level, epicentre, radius * 0.65, 96, ParticleTypes.WAX_ON);
+        ring(level, epicentre, radius, 128, ParticleTypes.END_ROD);
+        column(level, epicentre.x, epicentre.y - 1, epicentre.z, 9, 36);
+        starburst(level, epicentre, 0xFFFFFF, 1.8);
+        level.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF),
+                epicentre.x, epicentre.y, epicentre.z, 1, 0, 0, 0, 0);
     }
 
     private static void tickRayler(ServerPlayer holder) {
@@ -317,11 +334,20 @@ public final class AbilityEngine {
                 entity.hurt(holder.damageSources().magic(), 6.0F);
             }
         }
+        // RAYLER: a persistent hypersonic corridor with a white core and gold edges.
+        for (int distance = 4; distance <= 108; distance += 8) {
+            Vec3 point = beam.origin.add(beam.direction.scale(distance));
+            ringAlong(level, point, lateral, 3.5, 24, ParticleTypes.END_ROD);
+            level.sendParticles(ParticleTypes.WAX_ON, point.x, point.y, point.z,
+                    12, 1.8, 1.8, 1.8, 0.015);
+            level.sendParticles(ParticleTypes.FLASH, point.x, point.y, point.z,
+                    1, 0, 0, 0, 0);
+        }
         level.sendParticles(ParticleTypes.END_ROD,
                 beam.origin.x + beam.direction.x * 55,
                 beam.origin.y + beam.direction.y * 55,
                 beam.origin.z + beam.direction.z * 55,
-                18, 1.0, 1.0, 1.0, 0.02);
+                90, 3.0, 3.0, 3.0, 0.08);
     }
 
     private static void tickProphecy(ServerPlayer holder) {
@@ -347,6 +373,11 @@ public final class AbilityEngine {
                     level.sendParticles(ParticleTypes.WAX_ON, projectile.getX(), projectile.getY(),
                             projectile.getZ(), 12, 0.35, 0.35, 0.35, 0.02);
                 }
+                // PROPHECY overload: convert the suspended projectile into a gold detonation.
+                Vec3 burst = projectile.position();
+                ring(level, burst, 1.8, 40, ParticleTypes.WAX_ON);
+                starburst(level, burst, 0xFFD700, 1.1);
+                level.sendParticles(ParticleTypes.FLASH, burst.x, burst.y, burst.z, 1, 0, 0, 0, 0);
                 projectile.discard();
                 frozen.remove(projectile.getUUID());
             }
@@ -385,8 +416,13 @@ public final class AbilityEngine {
                 holder.getBoundingBox().inflate(50), p -> p != holder && p.isAlive())) {
             victim.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 6 * 20, 0));
             drainArmour(victim);
-            level.sendParticles(ParticleTypes.END_ROD, victim.getX(), victim.getY() + 1.0,
-                    victim.getZ(), 24, 0.5, 1.0, 0.5, 0.02);
+            Vec3 mark = victim.position().add(0, 0.2, 0);
+            // A narrow, brilliant pillar with three ascending orbital rings.
+            column(level, victim.getX(), victim.getY(), victim.getZ(), 14, 64);
+            ring(level, mark, 2.0, 48, ParticleTypes.WAX_ON);
+            ring(level, mark.add(0, 3.0, 0), 1.5, 40, ParticleTypes.END_ROD);
+            ring(level, mark.add(0, 6.0, 0), 1.0, 32, ParticleTypes.WAX_ON);
+            starburst(level, mark.add(0, 7.0, 0), 0xFFFFFF, 1.3);
         }
         level.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF), target.getX(), target.getY() + 1.0,
                 target.getZ(), 1, 0, 0, 0, 0);
@@ -400,6 +436,60 @@ public final class AbilityEngine {
             if (armour.isEmpty() || !armour.isDamageableItem()) continue;
             int amount = Math.max(1, armour.getMaxDamage() / 2);
             armour.hurtAndBreak(amount, player, slot);
+        }
+    }
+
+    /** Dense radial star with alternating gold and white arms. */
+    private static void starburst(ServerLevel level, Vec3 centre, int colour, double scale) {
+        for (int arm = 0; arm < 8; arm++) {
+            double angle = Math.PI * 2.0 * arm / 8.0;
+            for (int step = 1; step <= 7; step++) {
+                double distance = step * 0.34 * scale;
+                double x = centre.x + Math.cos(angle) * distance;
+                double z = centre.z + Math.sin(angle) * distance;
+                double y = centre.y + Math.sin(angle * 2.0) * distance * 0.18;
+                level.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT,
+                        arm % 2 == 0 ? colour : 0xFFFFFF), x, y, z, 1, 0, 0, 0, 0);
+            }
+        }
+    }
+
+    /** Flat horizontal ring; particle count is intentionally bounded. */
+    private static void ring(ServerLevel level, Vec3 centre, double radius, int points,
+                             net.minecraft.core.particles.ParticleOptions particle) {
+        for (int i = 0; i < points; i++) {
+            double angle = Math.PI * 2.0 * i / points;
+            double x = centre.x + Math.cos(angle) * radius;
+            double z = centre.z + Math.sin(angle) * radius;
+            level.sendParticles(particle, x, centre.y, z, 1, 0, 0, 0, 0);
+        }
+    }
+
+    /** Vertical column made from interleaved white and gold particles. */
+    private static void column(ServerLevel level, double x, double y, double z,
+                               double height, int steps) {
+        for (int i = 0; i < steps; i++) {
+            double h = height * i / steps;
+            double angle = i * 0.72;
+            double radius = 0.18 + 0.55 * (i / (double) steps);
+            double px = x + Math.cos(angle) * radius;
+            double pz = z + Math.sin(angle) * radius;
+            level.sendParticles(ParticleTypes.END_ROD, px, y + h, pz, 1, 0, 0, 0, 0);
+            level.sendParticles(ParticleTypes.WAX_ON, x - Math.cos(angle) * radius,
+                    y + h, z - Math.sin(angle) * radius, 1, 0, 0, 0, 0);
+        }
+    }
+
+    /** Circular cross-section perpendicular to the beam's travel direction. */
+    private static void ringAlong(ServerLevel level, Vec3 centre, Vec3 lateral,
+                                  double radius, int points,
+                                  net.minecraft.core.particles.ParticleOptions particle) {
+        Vec3 vertical = lateral.cross(new Vec3(0, 1, 0)).normalize();
+        for (int i = 0; i < points; i++) {
+            double angle = Math.PI * 2.0 * i / points;
+            Vec3 point = centre.add(lateral.scale(Math.cos(angle) * radius))
+                    .add(vertical.scale(Math.sin(angle) * radius));
+            level.sendParticles(particle, point.x, point.y, point.z, 1, 0, 0, 0, 0);
         }
     }
 
