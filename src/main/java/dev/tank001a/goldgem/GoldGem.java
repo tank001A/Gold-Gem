@@ -56,7 +56,7 @@ public final class GoldGem implements ModInitializer {
     }
 
     private static void onServerTick(MinecraftServer server) {
-        // The powers runtime is registered here; abilities are processed only on the logical server.
+        GemRuntime.tick(server);
     }
 
     public static void giveGem(ServerPlayer player) {
