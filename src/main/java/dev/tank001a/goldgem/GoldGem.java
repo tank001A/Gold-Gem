@@ -13,6 +13,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -82,7 +83,7 @@ public final class GoldGem implements ModInitializer {
                 return true;
             }
 
-            MinecraftServer server = sender.getServer();
+            MinecraftServer server = ((ServerLevel) sender.level()).getServer();
             if (server == null) {
                 return true;
             }
@@ -105,7 +106,7 @@ public final class GoldGem implements ModInitializer {
 
             ItemStack held = serverPlayer.getItemInHand(hand);
             if (MarkService.isGoldCompass(held) && isGoldGem(serverPlayer.getOffhandItem())) {
-                MinecraftServer server = serverPlayer.getServer();
+                MinecraftServer server = ((ServerLevel) serverPlayer.level()).getServer();
                 if (server != null) {
                     MarkService.showCompassMenu(serverPlayer, server);
                 }
