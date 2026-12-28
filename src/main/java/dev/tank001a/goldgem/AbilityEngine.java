@@ -133,7 +133,20 @@ public final class AbilityEngine {
             tickBlitz(player);
             tickProphecy(player);
         }
-        frozen.entrySet().removeIf(e -> server.getPlayerList().getPlayer(e.getValue().owner) == null);
+        Iterator<Map.Entry<UUID, FrozenProjectile>> orphaned = frozen.entrySet().iterator();
+        while (orphaned.hasNext()) {
+            Map.Entry<UUID, FrozenProjectile> entry = orphaned.next();
+            if (server.getPlayerList().getPlayer(entry.getValue().owner) != null) continue;
+            for (ServerLevel level : server.getAllLevels()) {
+                Entity entity = level.getEntity(entry.getKey());
+                if (entity instanceof Projectile projectile && projectile.isAlive()) {
+                    projectile.setDeltaMovement(entry.getValue().velocity);
+                    projectile.setNoGravity(entry.getValue().noGravity);
+                    break;
+                }
+            }
+            orphaned.remove();
+        }
     }
 
     /** Call this from the server's player-death/kill event when the killer is known. */
@@ -353,7 +366,7 @@ public final class AbilityEngine {
     private static void tickProphecy(ServerPlayer holder) {
         ServerLevel level = serverLevel(holder);
         List<Projectile> projectiles = level.getEntitiesOfClass(Projectile.class,
-                holder.getBoundingBox().inflate(12), p -> p.getOwner() != holder);
+                holder.getBoundingBox().inflate(64), p -> p.getOwner() != holder);
         long now = level.getGameTime();
         boolean overload = projectiles.size() > 20;
         for (Projectile projectile : projectiles) {
