@@ -1,0 +1,86 @@
+package dev.tank001a.goldgem;
+
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.ChatFormatting;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class GoldGem implements ModInitializer {
+    public static final String MOD_ID = "goldgem";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    @Override
+    public void onInitialize() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
+            dispatcher.register(
+                Commands.literal("goldgem")
+                    .requires(source -> source.hasPermission(2))
+                    .then(Commands.literal("give")
+                        .executes(context -> {
+                            ServerPlayer player = context.getSource().getPlayerOrException();
+                            giveGem(player);
+                            context.getSource().sendSuccess(
+                                () -> Component.literal("GOLD GEM given to " + player.getGameProfile().getName() + "."),
+                                true
+                            );
+                            return 1;
+                        })
+                        .then(Commands.argument("target", EntityArgument.player())
+                            .executes(context -> {
+                                ServerPlayer target = EntityArgument.getPlayer(context, "target");
+                                giveGem(target);
+                                context.getSource().sendSuccess(
+                                    () -> Component.literal("GOLD GEM given to " + target.getGameProfile().getName() + "."),
+                                    true
+                                );
+                                return 1;
+                            })
+                        )
+                    )
+            )
+        );
+
+        ServerTickEvents.END_SERVER_TICK.register(GoldGem::onServerTick);
+        LOGGER.info("GOLD GEM initialised for Minecraft 26.3.");
+    }
+
+    private static void onServerTick(MinecraftServer server) {
+        // The powers runtime is registered here; abilities are processed only on the logical server.
+    }
+
+    public static void giveGem(ServerPlayer player) {
+        ItemStack gem = new ItemStack(Items.GOLD_INGOT);
+        gem.set(DataComponents.CUSTOM_NAME,
+            Component.literal("GOLD GEM").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        gem.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+
+        CompoundTag data = new CompoundTag();
+        data.putBoolean("goldgem:relic", true);
+        gem.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
+
+        if (!player.getInventory().add(gem)) {
+            player.drop(gem, false);
+        }
+    }
+
+    public static boolean isGoldGem(ItemStack stack) {
+        if (stack.isEmpty() || !stack.is(Items.GOLD_INGOT)) {
+            return false;
+        }
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data != null && data.copyTag().getBoolean("goldgem:relic");
+    }
+}
