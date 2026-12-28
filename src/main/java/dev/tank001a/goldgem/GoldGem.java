@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.ChatFormatting;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -118,6 +119,19 @@ public final class GoldGem implements ModInitializer {
         });
 
         AbilityEngine.register();
+
+        // Prophecy's protection is absolute for the holder: even a projectile
+        // entering the protected area between server ticks cannot damage them.
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            if (!(entity instanceof ServerPlayer player)
+                    || !isGoldGem(player.getOffhandItem())) {
+                return true;
+            }
+            if (source.getDirectEntity() instanceof Projectile projectile) {
+                return projectile.getOwner() == player;
+            }
+            return true;
+        });
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
             if (entity instanceof ServerPlayer dead) {
