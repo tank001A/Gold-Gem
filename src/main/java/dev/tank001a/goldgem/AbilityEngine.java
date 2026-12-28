@@ -327,7 +327,14 @@ public final class AbilityEngine {
             return;
         }
         ServerLevel level = serverLevel(holder);
-        Vec3 lateral = new Vec3(-beam.direction.z, 0, beam.direction.x).normalize();
+        Vec3 lateral = beam.direction.cross(new Vec3(0, 1, 0));
+        // A perfectly vertical beam has no horizontal perpendicular; choose a stable
+        // fallback axis so its width and cross-section remain defined.
+        if (lateral.lengthSqr() < 1.0E-8) {
+            lateral = new Vec3(1, 0, 0);
+        } else {
+            lateral = lateral.normalize();
+        }
         int budget = 500;
         for (int distance = 1; distance <= 110 && budget > 0; distance += 2) {
             Vec3 point = beam.origin.add(beam.direction.scale(distance));
