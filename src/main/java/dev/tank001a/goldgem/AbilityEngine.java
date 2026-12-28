@@ -209,7 +209,7 @@ public final class AbilityEngine {
 
         List<ServerPlayer> caught = serverLevel(holder).getEntitiesOfClass(ServerPlayer.class,
                 new AABB(holder.blockPosition()).inflate(20),
-                p -> p != holder && p.isAlive());
+                p -> p != holder && p.isAlive() && p.distanceToSqr(holder) <= 20.0 * 20.0);
         if (caught.isEmpty()) return;
 
         // Collections.shuffle mutates its input, so use a mutable copy rather than List.of().
@@ -444,12 +444,14 @@ public final class AbilityEngine {
         ServerPlayer target = level.getEntitiesOfClass(ServerPlayer.class,
                 holder.getBoundingBox().inflate(50),
                 p -> p != holder && p.isAlive()
+                        && p.distanceToSqr(holder) <= 50.0 * 50.0
                         && p.position().subtract(holder.getEyePosition()).normalize().dot(look) > 0.97)
                 .stream().min(Comparator.comparingDouble(p -> p.distanceTo(holder))).orElse(null);
         if (target == null) return;
 
         for (ServerPlayer victim : level.getEntitiesOfClass(ServerPlayer.class,
-                holder.getBoundingBox().inflate(50), p -> p != holder && p.isAlive())) {
+                holder.getBoundingBox().inflate(50),
+                p -> p != holder && p.isAlive() && p.distanceToSqr(holder) <= 50.0 * 50.0)) {
             victim.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 6 * 20, 0));
             drainArmour(victim);
             Vec3 mark = victim.position().add(0, 0.2, 0);
