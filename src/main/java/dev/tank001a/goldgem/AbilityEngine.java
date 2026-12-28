@@ -158,11 +158,11 @@ public final class AbilityEngine {
         // Vanilla health is restored to its base value when the relic is unequipped.
         var attribute = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
         if (attribute == null) return;
-        attribute.removeModifier(UUID.nameUUIDFromBytes("goldgem:bonus_hearts".getBytes()));
+        attribute.removeModifier(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("goldgem", "bonus_hearts"));
         if (hearts > 0) {
             attribute.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
-                    UUID.nameUUIDFromBytes("goldgem:bonus_hearts".getBytes()),
-                    "GOLD GEM bonus hearts", hearts * 2.0,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("goldgem", "bonus_hearts"),
+                    hearts * 2.0,
                     net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
         }
         player.setHealth(Math.min(player.getHealth(), player.getMaxHealth()));
@@ -186,8 +186,8 @@ public final class AbilityEngine {
         if (caught.isEmpty()) return;
 
         List<net.minecraft.world.effect.MobEffect> pool = List.of(
-                MobEffects.MOVEMENT_SLOWDOWN, MobEffects.WEAKNESS, MobEffects.BLINDNESS,
-                MobEffects.DIG_SLOWDOWN, MobEffects.CONFUSION, MobEffects.POISON,
+                MobEffects.SLOWNESS, MobEffects.WEAKNESS, MobEffects.BLINDNESS,
+                MobEffects.MINING_FATIGUE, MobEffects.NAUSEA, MobEffects.POISON,
                 MobEffects.WITHER, MobEffects.LEVITATION);
         int count = Math.max(1, 8 - caught.size() / 2);
         for (ServerPlayer victim : caught) {
