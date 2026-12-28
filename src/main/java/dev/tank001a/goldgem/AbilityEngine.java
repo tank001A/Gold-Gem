@@ -364,3 +364,52 @@ public final class AbilityEngine {
         }
     }
 
+    private static void applyJacobsLadder(ServerPlayer holder) {
+        long now = holder.serverLevel().getGameTime();
+        if (now - ladderLastUse.getOrDefault(holder.getUUID(), Long.MIN_VALUE / 2) < 20L) return;
+        ladderLastUse.put(holder.getUUID(), now);
+        ServerLevel level = holder.serverLevel();
+        Vec3 look = holder.getLookAngle().normalize();
+        ServerPlayer target = level.getEntitiesOfClass(ServerPlayer.class,
+                holder.getBoundingBox().inflate(50),
+                p -> p != holder && p.isAlive()
+                        && p.position().subtract(holder.getEyePosition()).normalize().dot(look) > 0.97)
+                .stream().min(Comparator.comparingDouble(p -> p.distanceTo(holder))).orElse(null);
+        if (target == null) return;
+
+        for (ServerPlayer victim : level.getEntitiesOfClass(ServerPlayer.class,
+                holder.getBoundingBox().inflate(50), p -> p != holder && p.isAlive())) {
+            victim.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 6 * 20, 0));
+            drainArmour(victim);
+            level.sendParticles(ParticleTypes.END_ROD, victim.getX(), victim.getY() + 1.0,
+                    victim.getZ(), 24, 0.5, 1.0, 0.5, 0.02);
+        }
+        level.sendParticles(ParticleTypes.FLASH, target.getX(), target.getY() + 1.0,
+                target.getZ(), 1, 0, 0, 0, 0);
+    }
+
+    private static void drainArmour(ServerPlayer player) {
+        for (net.minecraft.world.entity.EquipmentSlot slot :
+                net.minecraft.world.entity.EquipmentSlot.values()) {
+            if (!slot.isArmor()) continue;
+            ItemStack armour = player.getItemBySlot(slot);
+            if (armour.isEmpty() || !armour.isDamageableItem()) continue;
+            int amount = Math.max(1, armour.getMaxDamage() / 2);
+            armour.hurtAndBreak(amount, player, slot);
+        }
+    }
+
+    private static final class Beam {
+        final Vec3 origin;
+        final Vec3 direction;
+        int ticksLeft;
+        Beam(Vec3 origin, Vec3 direction, int ticksLeft) {
+            this.origin = origin;
+            this.direction = direction;
+            this.ticksLeft = ticksLeft;
+        }
+    }
+
+    private record Blitz(UUID target, int step) {}
+    private record FrozenProjectile(UUID owner, long since, Vec3 velocity, boolean noGravity) {}
+}
