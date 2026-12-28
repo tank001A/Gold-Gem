@@ -37,7 +37,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class AbilityEngine {
     private static final long TICKS_PER_DAY = 24_000L;
     private static final Map<UUID, Long> misfortuneNext = new HashMap<>();
-    private static final Map<UUID, Long> raylerCooldown = new HashMap<>();
+    private static final Map<UUID, Long> raylerCooldown = new HashMap<>(); // wall-clock milliseconds
     private static final Map<UUID, Long> blitzCooldown = new HashMap<>();
     private static final Map<UUID, Long> blitzLastUse = new HashMap<>();
     private static final Map<UUID, Integer> killStreak = new HashMap<>();
@@ -96,7 +96,7 @@ public final class AbilityEngine {
             }
 
             ItemStack held = serverPlayer.getItemInHand(hand);
-            long now = serverLevel(serverPlayer).getGameTime();
+            long now = System.currentTimeMillis();
 
             if (held.isEmpty()) {
                 long ready = raylerCooldown.getOrDefault(serverPlayer.getUUID(), 0L);
@@ -104,7 +104,7 @@ public final class AbilityEngine {
                     Vec3 direction = serverPlayer.getLookAngle().normalize();
                     beams.put(serverPlayer.getUUID(), new Beam(serverPlayer.position(), direction, 300));
                     raylerCooldown.put(serverPlayer.getUUID(),
-                            now + 3L * 60L * 60L * 20L);
+                            now + 3L * 60L * 60L * 1000L);
                     serverPlayer.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                             "THE RAYLER HAS BEEN RELEASED").withStyle(net.minecraft.ChatFormatting.GOLD));
                     return InteractionResult.SUCCESS;
@@ -159,11 +159,20 @@ public final class AbilityEngine {
             applyBonusHearts(killer, 0);
             killer.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                     "GLUTTONY: your gained hearts have been consumed.").withStyle(net.minecraft.ChatFormatting.GOLD));
+            ServerLevel level = serverLevel(killer);
+            Vec3 centre = killer.position().add(0, 1.0, 0);
+            ring(level, centre, 3.0, 72, ParticleTypes.WAX_ON);
+            ring(level, centre, 1.5, 48, ParticleTypes.END_ROD);
+            starburst(level, centre, 0xFFFFFF, 1.8);
+            killer.playSound(net.minecraft.sounds.SoundEvents.BEACON_DEACTIVATE, 1.2F, 0.55F);
             return;
         }
         int gained = Math.min(10, bonusHearts.getOrDefault(killer.getUUID(), 0) + 1);
         bonusHearts.put(killer.getUUID(), gained);
         applyBonusHearts(killer, gained);
+        Vec3 centre = killer.position().add(0, 1.0, 0);
+        starburst(serverLevel(killer), centre, 0xFFD700, 0.75 + gained * 0.06);
+        killer.playSound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 0.65F, 0.8F + gained * 0.04F);
     }
 
     public static void onHolderDeath(ServerPlayer player) {
