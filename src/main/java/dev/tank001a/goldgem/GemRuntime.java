@@ -107,6 +107,8 @@ public final class GemRuntime {
             return;
         }
 
-        inventory.add(stack);
+        if (!inventory.add(stack)) {
+            player.drop(stack, false);
+        }
     }
 }
