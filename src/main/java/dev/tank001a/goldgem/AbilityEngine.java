@@ -415,7 +415,7 @@ public final class AbilityEngine {
 
     private static void restoreProjectiles(ServerPlayer holder) {
         Iterator<Map.Entry<UUID, FrozenProjectile>> iterator = frozen.entrySet().iterator();
-        MinecraftServer server = holder.getServer();
+        MinecraftServer server = serverLevel(holder).getServer();
         while (iterator.hasNext()) {
             Map.Entry<UUID, FrozenProjectile> entry = iterator.next();
             FrozenProjectile state = entry.getValue();
