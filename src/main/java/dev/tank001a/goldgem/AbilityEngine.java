@@ -81,7 +81,7 @@ public final class AbilityEngine {
                     Vec3 impact = living.position().add(0, living.getBbHeight() * 0.62, 0);
                     starburst(serverLevel, impact, 0xFFD700, 1.0);
                     ring(serverLevel, impact, 1.35, 32, ParticleTypes.WAX_ON);
-                    serverLevel.sendParticles(ParticleTypes.FLASH, impact.x, impact.y, impact.z, 1, 0, 0, 0, 0);
+                    serverLevel.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF), impact.x, impact.y, impact.z, 1, 0, 0, 0, 0);
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -293,7 +293,7 @@ public final class AbilityEngine {
         ring(level, epicentre, radius, 128, ParticleTypes.END_ROD);
         column(level, epicentre.x, epicentre.y - 1, epicentre.z, 9, 36);
         starburst(level, epicentre, 0xFFFFFF, 1.8);
-        level.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF),
+        level.sendParticles(ColorParticleOption.create(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF), 0xFFFFFF),
                 epicentre.x, epicentre.y, epicentre.z, 1, 0, 0, 0, 0);
     }
 
@@ -340,7 +340,7 @@ public final class AbilityEngine {
             ringAlong(level, point, lateral, 3.5, 24, ParticleTypes.END_ROD);
             level.sendParticles(ParticleTypes.WAX_ON, point.x, point.y, point.z,
                     12, 1.8, 1.8, 1.8, 0.015);
-            level.sendParticles(ParticleTypes.FLASH, point.x, point.y, point.z,
+            level.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF), point.x, point.y, point.z,
                     1, 0, 0, 0, 0);
         }
         level.sendParticles(ParticleTypes.END_ROD,
@@ -377,7 +377,7 @@ public final class AbilityEngine {
                 Vec3 burst = projectile.position();
                 ring(level, burst, 1.8, 40, ParticleTypes.WAX_ON);
                 starburst(level, burst, 0xFFD700, 1.1);
-                level.sendParticles(ParticleTypes.FLASH, burst.x, burst.y, burst.z, 1, 0, 0, 0, 0);
+                level.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF), burst.x, burst.y, burst.z, 1, 0, 0, 0, 0);
                 projectile.discard();
                 frozen.remove(projectile.getUUID());
             }
@@ -424,7 +424,7 @@ public final class AbilityEngine {
             ring(level, mark.add(0, 6.0, 0), 1.0, 32, ParticleTypes.WAX_ON);
             starburst(level, mark.add(0, 7.0, 0), 0xFFFFFF, 1.3);
         }
-        level.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF), target.getX(), target.getY() + 1.0,
+        level.sendParticles(ColorParticleOption.create(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF), 0xFFFFFF), target.getX(), target.getY() + 1.0,
                 target.getZ(), 1, 0, 0, 0, 0);
     }
 
