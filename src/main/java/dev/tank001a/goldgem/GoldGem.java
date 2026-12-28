@@ -148,7 +148,9 @@ public final class GoldGem implements ModInitializer {
         data.putBoolean("goldgem:relic", true);
         gem.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
 
-        player.getInventory().add(gem);
+        if (!player.getInventory().add(gem)) {
+            player.drop(gem, false, net.minecraft.util.Prediction.SERVER_ONLY);
+        }
     }
 
     public static boolean isGoldGem(ItemStack stack) {
