@@ -103,7 +103,7 @@ public final class AbilityEngine {
                 long ready = raylerCooldown.getOrDefault(serverPlayer.getUUID(), 0L);
                 if (now >= ready) {
                     Vec3 direction = serverPlayer.getLookAngle().normalize();
-                    beams.put(serverPlayer.getUUID(), new Beam(serverPlayer.position(), direction, 300));
+                    beams.put(serverPlayer.getUUID(), new Beam(serverLevel(serverPlayer), serverPlayer.position(), direction, 300));
                     raylerCooldown.put(serverPlayer.getUUID(),
                             now + 3L * 60L * 60L * 1000L);
                     serverPlayer.sendSystemMessage(net.minecraft.network.chat.Component.literal(
@@ -343,6 +343,10 @@ public final class AbilityEngine {
             return;
         }
         ServerLevel level = serverLevel(holder);
+        if (beam.level != level) {
+            beams.remove(holder.getUUID());
+            return;
+        }
         Vec3 lateral = beam.direction.cross(new Vec3(0, 1, 0));
         // A perfectly vertical beam has no horizontal perpendicular; choose a stable
         // fallback axis so its width and cross-section remain defined.
@@ -562,11 +566,13 @@ public final class AbilityEngine {
     }
 
     private static final class Beam {
+        final ServerLevel level;
         final Vec3 origin;
         final Vec3 direction;
         int ticksLeft;
         int blockCursor;
-        Beam(Vec3 origin, Vec3 direction, int ticksLeft) {
+        Beam(ServerLevel level, Vec3 origin, Vec3 direction, int ticksLeft) {
+            this.level = level;
             this.origin = origin;
             this.direction = direction;
             this.ticksLeft = ticksLeft;
