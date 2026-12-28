@@ -1,6 +1,5 @@
 package dev.tank001a.goldgem;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
@@ -27,13 +26,12 @@ public final class GoldGem implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
             dispatcher.register(
                 Commands.literal("goldgem")
-                    .requires(source -> source.hasPermission(2))
                     .then(Commands.literal("give")
                         .executes(context -> {
                             ServerPlayer player = context.getSource().getPlayerOrException();
                             giveGem(player);
                             context.getSource().sendSuccess(
-                                () -> Component.literal("GOLD GEM given to " + player.getGameProfile().getName() + "."),
+                                () -> Component.literal("GOLD GEM given to " + player.getName().getString() + "."),
                                 true
                             );
                             return 1;
@@ -43,7 +41,7 @@ public final class GoldGem implements ModInitializer {
                                 ServerPlayer target = EntityArgument.getPlayer(context, "target");
                                 giveGem(target);
                                 context.getSource().sendSuccess(
-                                    () -> Component.literal("GOLD GEM given to " + target.getGameProfile().getName() + "."),
+                                    () -> Component.literal("GOLD GEM given to " + target.getName().getString() + "."),
                                     true
                                 );
                                 return 1;
@@ -72,7 +70,7 @@ public final class GoldGem implements ModInitializer {
         gem.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
 
         if (!player.getInventory().add(gem)) {
-            player.drop(gem, false);
+            player.displayClientMessage(Component.literal("Your inventory is full; make room and try again."), true);
         }
     }
 
@@ -81,6 +79,6 @@ public final class GoldGem implements ModInitializer {
             return false;
         }
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        return data != null && data.copyTag().getBoolean("goldgem:relic");
+        return data != null && data.copyTag().getBoolean("goldgem:relic").orElse(false);
     }
 }
