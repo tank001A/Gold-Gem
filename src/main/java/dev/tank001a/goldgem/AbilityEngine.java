@@ -127,7 +127,6 @@ public final class AbilityEngine {
             tickRayler(player);
             tickBlitz(player);
             tickProphecy(player);
-            tickJacobInput(player);
         }
         frozen.entrySet().removeIf(e -> server.getPlayerList().getPlayer(e.getValue().owner) == null);
     }
