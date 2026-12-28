@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "goldgem",
+  "version": "${version}",
+  "name": "GOLD GEM",
+  "description": "A server-side supernatural gold relic for Minecraft 26.3.",
+  "authors": ["tank001A"],
+  "contact": {
+    "sources": "https://github.com/tank001A/Gold-Gem"
+  },
+  "license": "MIT",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["dev.tank001a.goldgem.GoldGem"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
