@@ -69,9 +69,7 @@ public final class GoldGem implements ModInitializer {
         data.putBoolean("goldgem:relic", true);
         gem.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
 
-        if (!player.getInventory().add(gem)) {
-            player.displayClientMessage(Component.literal("Your inventory is full; make room and try again."), true);
-        }
+        player.getInventory().add(gem);
     }
 
     public static boolean isGoldGem(ItemStack stack) {
