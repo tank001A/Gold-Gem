@@ -45,6 +45,7 @@ public final class AbilityEngine {
     private static final Map<UUID, Beam> beams = new HashMap<>();
     private static final Map<UUID, Blitz> blitzes = new HashMap<>();
     private static final Map<UUID, FrozenProjectile> frozen = new HashMap<>();
+    private static final Map<UUID, net.minecraft.resources.ResourceKey<Level>> prophecyDimensions = new HashMap<>();
     private static final Map<UUID, Long> ladderLastUse = new HashMap<>();
     private static final Random RANDOM = new Random();
 
@@ -124,9 +125,17 @@ public final class AbilityEngine {
             if (!active) {
                 beams.remove(player.getUUID());
                 blitzes.remove(player.getUUID());
+                prophecyDimensions.remove(player.getUUID());
                 restoreProjectiles(player);
                 removeBonusHearts(player);
                 continue;
+            }
+            net.minecraft.resources.ResourceKey<Level> currentDimension = player.level().dimension();
+            net.minecraft.resources.ResourceKey<Level> previousDimension =
+                    prophecyDimensions.put(player.getUUID(), currentDimension);
+            if (previousDimension != null && !previousDimension.equals(currentDimension)) {
+                // Do not leave projectiles suspended in the dimension the holder left.
+                restoreProjectiles(player);
             }
             tickMisfortune(player);
             tickRayler(player);
@@ -145,12 +154,14 @@ public final class AbilityEngine {
                     break;
                 }
             }
+            prophecyDimensions.remove(entry.getValue().owner);
             orphaned.remove();
         }
         // Abilities that require a continuously online holder must not linger
         // after disconnecting midway through a sequence.
         beams.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
         blitzes.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+        prophecyDimensions.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
     }
 
     /** Call this from the server's player-death/kill event when the killer is known. */
