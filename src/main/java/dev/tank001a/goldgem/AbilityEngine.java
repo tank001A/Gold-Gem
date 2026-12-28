@@ -3,6 +3,7 @@ package dev.tank001a.goldgem;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -185,7 +186,7 @@ public final class AbilityEngine {
                 p -> p != holder && p.isAlive());
         if (caught.isEmpty()) return;
 
-        List<net.minecraft.world.effect.MobEffect> pool = List.of(
+        List<Holder<net.minecraft.world.effect.MobEffect>> pool = List.of(
                 MobEffects.SLOWNESS, MobEffects.WEAKNESS, MobEffects.BLINDNESS,
                 MobEffects.MINING_FATIGUE, MobEffects.NAUSEA, MobEffects.POISON,
                 MobEffects.WITHER, MobEffects.LEVITATION);
