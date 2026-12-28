@@ -8,6 +8,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
@@ -63,11 +67,8 @@ public final class MarkService {
             .put(target.getUUID(), now);
 
         target.addEffect(new MobEffectInstance(MobEffects.GLOWING, GLOW_TICKS, 0, false, true, true));
-        target.level().addParticle(
-            net.minecraft.core.particles.ParticleTypes.WAX_ON,
-            target.getX(), target.getY() + 1.0, target.getZ(),
-            0.4, 0.8, 0.4
-        );
+        markVisual((ServerLevel) target.level(), target);
+        marker.playSound(net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, 1.0F, 0.7F);
 
         giveCompassIfNeeded(marker);
         marker.sendSystemMessage(
@@ -133,10 +134,45 @@ public final class MarkService {
             return false;
         }
 
+        markVisual((ServerLevel) marker.level(), marker);
         marker.teleportTo(target.getX(), target.getY(), target.getZ());
+        markVisual((ServerLevel) target.level(), marker);
+        marker.playSound(net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT, 1.0F, 0.55F);
         marker.sendSystemMessage(Component.literal("The GOLD GEM answers your command.")
             .withStyle(ChatFormatting.GOLD));
         return true;
+    }
+
+
+    /** A distinct gold-white sigil: two orbiting rings and a rising column. */
+    private static void markVisual(ServerLevel level, ServerPlayer player) {
+        Vec3 centre = player.position().add(0, 0.15, 0);
+        for (int i = 0; i < 64; i++) {
+            double angle = Math.PI * 2.0 * i / 64.0;
+            double radius = 1.15;
+            double x = centre.x + Math.cos(angle) * radius;
+            double z = centre.z + Math.sin(angle) * radius;
+            level.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT,
+                i % 2 == 0 ? 0xFFD700 : 0xFFFFFF), x, centre.y, z, 1, 0, 0, 0, 0);
+            if (i % 4 == 0) {
+                double upperRadius = 0.72;
+                level.sendParticles(ParticleTypes.END_ROD,
+                    centre.x + Math.cos(-angle * 1.7) * upperRadius,
+                    centre.y + 1.0 + i * 0.045,
+                    centre.z + Math.sin(-angle * 1.7) * upperRadius,
+                    1, 0, 0, 0, 0);
+            }
+        }
+        for (int y = 0; y < 12; y++) {
+            double angle = y * 0.8;
+            level.sendParticles(ParticleTypes.WAX_ON,
+                player.getX() + Math.cos(angle) * 0.25,
+                player.getY() + y * 0.35,
+                player.getZ() + Math.sin(angle) * 0.25,
+                1, 0, 0, 0, 0);
+        }
+        level.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF),
+            player.getX(), player.getY() + 1.0, player.getZ(), 1, 0, 0, 0, 0);
     }
 
     public static boolean isGoldCompass(ItemStack stack) {
