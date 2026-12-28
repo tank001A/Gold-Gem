@@ -293,7 +293,7 @@ public final class AbilityEngine {
         ring(level, epicentre, radius, 128, ParticleTypes.END_ROD);
         column(level, epicentre.x, epicentre.y - 1, epicentre.z, 9, 36);
         starburst(level, epicentre, 0xFFFFFF, 1.8);
-        level.sendParticles(ColorParticleOption.create(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF), 0xFFFFFF),
+        level.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF),
                 epicentre.x, epicentre.y, epicentre.z, 1, 0, 0, 0, 0);
     }
 
@@ -424,7 +424,7 @@ public final class AbilityEngine {
             ring(level, mark.add(0, 6.0, 0), 1.0, 32, ParticleTypes.WAX_ON);
             starburst(level, mark.add(0, 7.0, 0), 0xFFFFFF, 1.3);
         }
-        level.sendParticles(ColorParticleOption.create(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF), 0xFFFFFF), target.getX(), target.getY() + 1.0,
+        level.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF), target.getX(), target.getY() + 1.0,
                 target.getZ(), 1, 0, 0, 0, 0);
     }
 
