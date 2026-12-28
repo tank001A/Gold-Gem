@@ -147,6 +147,10 @@ public final class AbilityEngine {
             }
             orphaned.remove();
         }
+        // Abilities that require a continuously online holder must not linger
+        // after disconnecting midway through a sequence.
+        beams.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+        blitzes.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
     }
 
     /** Call this from the server's player-death/kill event when the killer is known. */
@@ -197,6 +201,7 @@ public final class AbilityEngine {
 
     private static void removeBonusHearts(ServerPlayer player) {
         bonusHearts.remove(player.getUUID());
+        killStreak.remove(player.getUUID());
         applyBonusHearts(player, 0);
     }
 
