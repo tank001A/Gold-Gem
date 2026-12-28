@@ -122,6 +122,11 @@ public final class MarkService {
     }
 
     public static boolean teleportToMarked(ServerPlayer marker, ServerPlayer target) {
+        if (!GoldGem.isGoldGem(marker.getOffhandItem())) {
+            marker.sendSystemMessage(Component.literal("The GOLD GEM must be held in your offhand.")
+                .withStyle(ChatFormatting.RED));
+            return false;
+        }
         if (!isMarkedBy(marker, target)) {
             marker.sendSystemMessage(Component.literal("That player is not in your register.")
                 .withStyle(ChatFormatting.RED));
@@ -199,6 +204,8 @@ public final class MarkService {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("goldgem:mark_compass", true);
         compass.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-        player.getInventory().add(compass);
+        if (!player.getInventory().add(compass)) {
+            player.drop(compass, false, net.minecraft.util.Prediction.SERVER_ONLY);
+        }
     }
 }
