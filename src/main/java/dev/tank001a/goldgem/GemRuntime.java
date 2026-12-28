@@ -2,7 +2,6 @@ package dev.tank001a.goldgem;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.player.Inventory;
@@ -108,15 +107,6 @@ public final class GemRuntime {
             return;
         }
 
-        if (!inventory.add(stack)) {
-            ItemEntity itemEntity = new ItemEntity(
-                player.serverLevel(),
-                player.getX(),
-                player.getY() + 0.5,
-                player.getZ(),
-                stack
-            );
-            player.serverLevel().addFreshEntity(itemEntity);
-        }
+        inventory.add(stack);
     }
 }
