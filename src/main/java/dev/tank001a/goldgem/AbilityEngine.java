@@ -335,13 +335,16 @@ public final class AbilityEngine {
         } else {
             lateral = lateral.normalize();
         }
+        Vec3 vertical = beam.direction.cross(lateral).normalize();
         int budget = 500;
+        // Sample the full 40-block radius in both perpendicular directions.
+        // Destruction is capped per tick to avoid a single server-tick stall.
         for (int distance = 1; distance <= 110 && budget > 0; distance += 2) {
             Vec3 point = beam.origin.add(beam.direction.scale(distance));
             for (int width = -40; width <= 40 && budget > 0; width += 4) {
-                Vec3 column = point.add(lateral.scale(width));
-                for (int y = -2; y <= 2 && budget > 0; y += 2) {
-                    BlockPos pos = BlockPos.containing(column.x, column.y + y, column.z);
+                for (int height = -40; height <= 40 && budget > 0; height += 4) {
+                    Vec3 sample = point.add(lateral.scale(width)).add(vertical.scale(height));
+                    BlockPos pos = BlockPos.containing(sample.x, sample.y, sample.z);
                     var state = level.getBlockState(pos);
                     if (!state.isAir() && !state.is(Blocks.BEDROCK) && !state.is(Blocks.BARRIER)
                             && !state.is(Blocks.END_PORTAL) && !state.is(Blocks.END_GATEWAY)
@@ -352,7 +355,8 @@ public final class AbilityEngine {
                 }
             }
         }
-        AABB area = new AABB(beam.origin, beam.origin).expandTowards(beam.direction.scale(110)).inflate(40, 3, 40);
+        AABB area = new AABB(beam.origin, beam.origin)
+                .expandTowards(beam.direction.scale(110)).inflate(40);
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, area,
                 e -> e != holder && e.isAlive())) {
             Vec3 relative = entity.position().subtract(beam.origin);
@@ -366,7 +370,7 @@ public final class AbilityEngine {
         // RAYLER: a persistent hypersonic corridor with a white core and gold edges.
         for (int distance = 4; distance <= 108; distance += 8) {
             Vec3 point = beam.origin.add(beam.direction.scale(distance));
-            ringAlong(level, point, lateral, 3.5, 24, ParticleTypes.END_ROD);
+            ringAlong(level, point, lateral, vertical, 3.5, 24, ParticleTypes.END_ROD);
             level.sendParticles(ParticleTypes.WAX_ON, point.x, point.y, point.z,
                     12, 1.8, 1.8, 1.8, 0.015);
             level.sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFF), point.x, point.y, point.z,
@@ -519,10 +523,9 @@ public final class AbilityEngine {
     }
 
     /** Circular cross-section perpendicular to the beam's travel direction. */
-    private static void ringAlong(ServerLevel level, Vec3 centre, Vec3 lateral,
+    private static void ringAlong(ServerLevel level, Vec3 centre, Vec3 lateral, Vec3 vertical,
                                   double radius, int points,
                                   net.minecraft.core.particles.ParticleOptions particle) {
-        Vec3 vertical = lateral.cross(new Vec3(0, 1, 0)).normalize();
         for (int i = 0; i < points; i++) {
             double angle = Math.PI * 2.0 * i / points;
             Vec3 point = centre.add(lateral.scale(Math.cos(angle) * radius))
