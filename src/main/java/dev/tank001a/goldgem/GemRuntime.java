@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.util.Prediction;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -108,7 +109,7 @@ public final class GemRuntime {
         }
 
         if (!inventory.add(stack)) {
-            player.drop(stack, false);
+            player.drop(stack, false, Prediction.SERVER_ONLY);
         }
     }
 }
