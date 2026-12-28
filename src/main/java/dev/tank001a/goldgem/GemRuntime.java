@@ -23,7 +23,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * inventory are never converted merely because the player equipped the relic.
  */
 public final class GemRuntime {
-    private static final Map<UUID, Integer> APPLE_BASELINES = new HashMap<>();
+    private static final Map<UUID, int[]> APPLE_BASELINES = new HashMap<>();
 
     private GemRuntime() {
     }
@@ -39,16 +39,20 @@ public final class GemRuntime {
             }
 
             Inventory inventory = player.getInventory();
-            int currentAppleCount = countApples(inventory);
-            Integer previousAppleCount = APPLE_BASELINES.putIfAbsent(playerId, currentAppleCount);
+            int[] currentSlots = appleCounts(inventory);
+            int[] previousSlots = APPLE_BASELINES.putIfAbsent(playerId, currentSlots.clone());
 
-            if (previousAppleCount != null && currentAppleCount > previousAppleCount) {
-                int newlyAdded = currentAppleCount - previousAppleCount;
-                convertNewApples(player, inventory, newlyAdded);
+            if (previousSlots != null) {
+                int previousTotal = sum(previousSlots);
+                int currentTotal = sum(currentSlots);
+                int newlyAdded = Math.max(0, currentTotal - previousTotal);
+                if (newlyAdded > 0) {
+                    convertNewApples(player, inventory, currentSlots, previousSlots, newlyAdded);
+                }
             }
 
-            // Store the post-conversion count to prevent converted apples being processed again.
-            APPLE_BASELINES.put(playerId, countApples(inventory));
+            // Save the post-conversion slot counts so transformed apples are not processed again.
+            APPLE_BASELINES.put(playerId, appleCounts(inventory));
         }
 
         // Remove disconnected players from the small runtime cache.
@@ -57,39 +61,37 @@ public final class GemRuntime {
         );
     }
 
-    private static int countApples(Inventory inventory) {
-        int count = 0;
-        int slots = Math.min(36, inventory.getContainerSize());
-        for (int slot = 0; slot < slots; slot++) {
+    private static int[] appleCounts(Inventory inventory) {
+        int[] counts = new int[Math.min(36, inventory.getContainerSize())];
+        for (int slot = 0; slot < counts.length; slot++) {
             ItemStack stack = inventory.getItem(slot);
-            if (stack.is(Items.APPLE)) {
-                count += stack.getCount();
-            }
+            if (stack.is(Items.APPLE)) counts[slot] = stack.getCount();
         }
-        return count;
+        return counts;
     }
 
-    private static void convertNewApples(ServerPlayer player, Inventory inventory, int amount) {
+    private static int sum(int[] values) {
+        int total = 0;
+        for (int value : values) total += value;
+        return total;
+    }
+
+    private static void convertNewApples(ServerPlayer player, Inventory inventory,
+                                         int[] currentSlots, int[] previousSlots, int amount) {
         int remaining = amount;
 
-        // Remove only the newly acquired apples; existing apples were included in the baseline.
-        int slots = Math.min(36, inventory.getContainerSize());
-        for (int slot = 0; slot < slots && remaining > 0; slot++) {
+        // Prefer slots whose apple count increased; leave pre-existing stacks untouched.
+        for (int slot = 0; slot < currentSlots.length && remaining > 0; slot++) {
+            int increase = Math.max(0, currentSlots[slot] - previousSlots[slot]);
+            if (increase == 0) continue;
+            int removed = Math.min(remaining, increase);
             ItemStack stack = inventory.getItem(slot);
-            if (!stack.is(Items.APPLE)) {
-                continue;
-            }
-
-            int removed = Math.min(remaining, stack.getCount());
             stack.shrink(removed);
             remaining -= removed;
-
-            if (stack.isEmpty()) {
-                inventory.setItem(slot, ItemStack.EMPTY);
-            }
+            if (stack.isEmpty()) inventory.setItem(slot, ItemStack.EMPTY);
         }
 
-        if (remaining <= 0) {
+        if (remaining == 0) {
             int enchanted = 0;
             int golden = 0;
 
